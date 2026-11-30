@@ -146,12 +146,13 @@ function gfdle_append_datalayer_event( $confirmation, $form, $entry, $ajax ) {
     //
     // Under Gravity Forms' legacy AJAX mode this markup is first rendered inside
     // the hidden gform_ajax_frame and then copied into the parent document, so
-    // the script can run twice. Resolving `w` to the top window keeps the push
-    // and the redirect pointed at the real page in both passes, and the
-    // __gfdleRedirected latch on that window makes the redirect fire only once.
+    // the script can run twice. `w` is the page hosting the form in both passes
+    // (the frame's parent, else this window; not window.top, which may be another
+    // site embedding the page), and the __gfdleRedirected latch on it makes the
+    // redirect fire only once.
     $js  = '(function(){';
-    $js .= 'var w;try{w=window.top||window;}catch(e){w=window;}';
-    $js .= 'if(window.self===w){w.dataLayer=w.dataLayer||[];w.dataLayer.push(' . $payload . ');}';
+    $js .= 'var w=/^gform_ajax_frame_/.test(window.name)?window.parent:window;';
+    $js .= 'if(window.self===window.top){w.dataLayer=w.dataLayer||[];w.dataLayer.push(' . $payload . ');}';
 
     if ( $redirect_url ) {
         $delay = (int) apply_filters( 'gfdle_redirect_delay', 500 );
